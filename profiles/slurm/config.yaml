@@ -7,7 +7,7 @@ default-resources:
   - runtime=10
   - mem_mb=2000
   - slurm_partition=intelsr_short
-  - slurm_account=ag_inres_hochholdinger
+  - slurm_account=
 
 set-resources:
   map:
