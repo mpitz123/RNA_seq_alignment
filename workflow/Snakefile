@@ -72,7 +72,7 @@ rule index:
     output:
         expand(f"{INDEX_PREFIX}.{{i}}.ht2", i=range(1,9))
     params:
-        prefix=INDEX_PREFIX
+        prefix=lambda wildcards, output: output[0].rsplit(".", 2)[0]
     conda:
         "envs/hisat.yaml"
     threads:
@@ -113,7 +113,7 @@ rule map:
     output:
         "results/aligned_reads/{sample}_paired.bam"
     params:
-        idx=INDEX_PREFIX
+        idx=lambda wildcards, input: input.index[0].rsplit(".", 2)[0]
     conda:
         "envs/hisat.yaml"
     threads:
@@ -154,13 +154,15 @@ rule addReadGroups:
         "results/aligned_reads/{sample}_paired_sorted_RG.bam"
     conda:
         "envs/picard.yaml"
+    log:
+        "logs/addReadGroups/{sample}.log"
     shell:
         """
-	    picard AddOrReplaceReadGroups \
+	    (picard AddOrReplaceReadGroups \
 		-I {input} \
 		-O {output} \
 		-RGLB 1 -RGPL ILLUMINA \
-		-RGPU unknown -RGSM {wildcards.sample}
+		-RGPU unknown -RGSM {wildcards.sample}) 2> {log}
         """
 
 rule deduplicate:

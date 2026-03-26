@@ -1,19 +1,18 @@
-# Snakemake workflow: `<name>`
+# Snakemake workflow: `RNA_seq_Hisat2`
 
 [![Snakemake](https://img.shields.io/badge/snakemake-≥8.0.0-brightgreen.svg)](https://snakemake.github.io)
-[![GitHub actions status](https://github.com/<owner>/<repo>/workflows/Tests/badge.svg?branch=main)](https://github.com/<owner>/<repo>/actions?query=branch%3Amain+workflow%3ATests)
+[![GitHub actions status](https://github.com/mpitz123/RNA_seq_alignment/workflows/Tests/badge.svg?branch=main)](https://github.com/mpitz123/RNA_seq_alignment/actions?query=branch%3Amain+workflow%3ATests)
 [![run with conda](http://img.shields.io/badge/run%20with-conda-3EB049?labelColor=000000&logo=anaconda)](https://docs.conda.io/en/latest/)
-[![workflow catalog](https://img.shields.io/badge/Snakemake%20workflow%20catalog-darkgreen)](https://snakemake.github.io/snakemake-workflow-catalog/docs/workflows/<owner>/<repo>)
+[![workflow catalog](https://img.shields.io/badge/Snakemake%20workflow%20catalog-darkgreen)](https://snakemake.github.io/snakemake-workflow-catalog/docs/workflows/mpitz123/RNA_seq_alignment)
 
-A Snakemake workflow for `<description>`
+A Snakemake workflow for `aligning RNA seq paired end reads to a ref genome`
 
-- [Snakemake workflow: `<name>`](#snakemake-workflow-name)
+- [Snakemake workflow: `# Snakemake workflow: `RNA_seq_Hisat2`](#snakemake-workflow-name)
   - [Usage](#usage)
   - [Deployment options](#deployment-options)
   - [Workflow profiles](#workflow-profiles)
   - [Authors](#authors)
   - [References](#references)
-  - [TODO](#todo)
 
 ## Usage
 
@@ -25,32 +24,49 @@ If you use this workflow in a paper, don't forget to give credits to the authors
 
 ## Deployment options
 
-Firstly, make sure you have the
+Firstly, make sure you have **conda** installed and activated an environment containing snakemake >=9
 
-To run the workflow from command line, change the working directory.
+To run the workflow from the command line, change the working directory.
 
 ```bash
-cd path/to/snakemake-workflow-name
+cd path/to/RNA_seq_alignment
 ```
 
 Adjust options in the default config file `config/config.yaml`.
+Adjust the options in the profile config `profiles/slurm/config.yaml`
 Before running the complete workflow, you can perform a dry run using:
 
 ```bash
-snakemake --dry-run
+snakemake --dry-run --use-conda --profile profiles/slurm
 ```
 
 To run the workflow with test files using **conda**:
 
+Firstly, get some reference .fa and .gff3 and either place them in `example_data/Genome`, or adjust the `config/config.yaml` accordingly.
+
+For example, you can download the following reference and annotation:
 ```bash
-snakemake --cores 2 --sdm conda --directory .test
+cd example_data
+
+mkdir Genome/
+
+cd Genome
+
+wget "https://download.maizegdb.org/Zm-B73-REFERENCE-NAM-5.0/Zm-B73-REFERENCE-NAM-5.0.fa.gz"
+
+gzip -d Zm-B73-REFERENCE-NAM-5.0.fa.gz
+
+wget "https://download.maizegdb.org/Zm-B73-REFERENCE-NAM-5.0/Zm-B73-REFERENCE-NAM-5.0_Zm00001eb.1.gff3"
 ```
 
-To run the workflow with **apptainer** / **singularity**, add a link to a container registry in the `Snakefile`, for example `container: "oras://ghcr.io/<user>/<repository>:<version>"` for Github's container registry.
-Run the workflow with:
+```bash
+snakemake --cores 16 --use-conda 
+```
+To run your own samples, place them into `example_data/samples` and run
 
 ```bash
-snakemake --cores 2 --sdm conda apptainer --directory .test
+cd RNA_seq_alignment
+./samples_from_folder.sh example_data/samples
 ```
 
 ## Workflow profiles
@@ -60,20 +76,13 @@ The [profiles `README.md`](profiles/README.md) provides more details.
 
 ## Authors
 
-- Firstname Lastname
-  - Affiliation
-  - ORCID profile
-  - home page
+- Marion Pitz
+  - University of Bonn, Crop Functional Genomics
 
 ## References
+The parameters and tools of the alignment process were taken from:
+> Pitz, M., Baldauf, J.A., Piepho, HP. et al. _Regulation of heterosis-associated gene expression complementation in maize hybrids._ Genome Biol 26, 291 **2025**. https://doi.org/10.1186/s13059-025-03768-3
 
+For the snakemake template:
 > Köster, J., Mölder, F., Jablonski, K. P., Letcher, B., Hall, M. B., Tomkins-Tinch, C. H., Sochat, V., Forster, J., Lee, S., Twardziok, S. O., Kanitz, A., Wilm, A., Holtgrewe, M., Rahmann, S., & Nahnsen, S. _Sustainable data analysis with Snakemake_. F1000Research, 10:33, 10, 33, **2021**. https://doi.org/10.12688/f1000research.29032.2.
 
-## TODO
-
-- Replace `<owner>` and `<repo>` everywhere in the template with the correct user name/organization, and the repository name. The workflow will be automatically added to the [snakemake workflow catalog](https://snakemake.github.io/snakemake-workflow-catalog/index.html) once it is publicly available on Github.
-- Replace `<name>` with the workflow name (can be the same as `<repo>`).
-- Replace `<description>` with a description of what the workflow does.
-- Update the [deployment](#deployment-options), [authors](#authors) and [references](#references) sections.
-- Update the `README.md` badges. Add or remove badges for `conda`/`singularity`/`apptainer` usage depending on the workflow's [deployment](#deployment-options) options.
-- Do not forget to also adjust the configuration-specific `config/README.md` file.
