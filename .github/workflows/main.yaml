@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: write
+  statuses: write
+
 jobs:
   Formatting:
     runs-on: ubuntu-latest
