@@ -1,0 +1,7 @@
+fn_clean_exts:
+  - "_1"
+  - "_2"
+  - ".fq.gz"
+  - "_counts"
+  - ".log"
+  - "_paired_sorted_RG.bam"
