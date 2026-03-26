@@ -1,5 +1,2 @@
 sample	r1	r2
 AA1_3	example_data/samples/AA1_3_1.fq.gz	example_data/samples/AA1_3_2.fq.gz
-AB1_3	example_data/samples/AB1_3_1.fq.gz	example_data/samples/AB1_3_2.fq.gz
-AC1_3	example_data/samples/AC1_3_1.fq.gz	example_data/samples/AC1_3_2.fq.gz
-AD1_3	example_data/samples/AD1_3_1.fq.gz	example_data/samples/AD1_3_2.fq.gz

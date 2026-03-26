@@ -12,4 +12,5 @@ workflow/notebooks/.ipynb_checkpoints/**
 **/Rplots.pdf
 qc/**
 example_data/Genome/**
-
+.test/results/**
+.test/qc/**
