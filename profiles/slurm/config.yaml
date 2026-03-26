@@ -1,0 +1,24 @@
+executor: slurm-jobstep
+latency-wait: 500
+
+jobs: 16
+
+default-resources:
+  - runtime=10
+  - mem_mb=2000
+  - slurm_partition=intelsr_short
+  - slurm_account=ag_inres_hochholdinger
+
+set-resources:
+  map:
+    runtime: 90
+    threads: 16
+    mem_mb: 16000
+    slurm_partition: intelsr_short
+  index:
+    runtime: 90
+    threads: 16
+    mem_mb: 16000
+    slurm_partition: intelsr_short
+
+printshellcmds: true

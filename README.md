@@ -17,13 +17,15 @@ A Snakemake workflow for `<description>`
 
 ## Usage
 
-The usage of this workflow is described in the [Snakemake Workflow Catalog](https://snakemake.github.io/snakemake-workflow-catalog/docs/workflows/<owner>/<repo>).
+The usage of this workflow is described in the [Snakemake Workflow Catalog](https://snakemake.github.io/snakemake-workflow-catalog/docs/workflows/mpitz123/RNA_seq_alignment).
 
 Detailed information about input data and workflow configuration can also be found in the [`config/README.md`](config/README.md).
 
 If you use this workflow in a paper, don't forget to give credits to the authors by citing the URL of this repository or its DOI.
 
 ## Deployment options
+
+Firstly, make sure you have the
 
 To run the workflow from command line, change the working directory.
 

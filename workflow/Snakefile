@@ -8,30 +8,237 @@
 # -----------------------------------------------------
 configfile: "config/config.yaml"
 
-
-# load rules
+# load predefined data and name gathering rule
 # -----------------------------------------------------
 include: "rules/common.smk"
-include: "rules/process_reads.smk"
-
 
 # optional messages, log and error handling
 # -----------------------------------------------------
 onstart:
     print("\n--- Analysis started ---\n")
 
+# rule all defines which files have to be present in the end
+# -----------------------------------------------------
+rule all:
+    input:
+        expand("results/aligned_reads/{sample}_deduplicated.bam", sample=SAMPLES),
+        expand("results/readcounts/{sample}_counts.csv", sample=SAMPLES),
+        "qc/multiqc_data",
+        expand("qc/fastqc/{sample}_{read}_fastqc.zip", sample=SAMPLES, read=READS)
+
+# the remaining rules define the actual workflow
+# -----------------------------------------------------
+rule gffread:
+    input: 
+        GFF
+    output: 
+        GTF
+    conda:
+        "envs/cufflinks.yaml"
+    log:
+        "logs/gffread/Zm.log"
+    shell:
+        "(gffread {input} -T -o {output}) 2> {log}"
+
+rule extract_sp:
+    input:
+        GTF
+    output:
+        SS
+    conda:
+        "envs/hisat.yaml"
+    log:
+        "logs/extract_sp/Zm.log"
+    shell:
+        "(hisat2_extract_splice_sites.py {input} > {output}) 2> {log}"
+
+rule extract_ex:
+    input:
+        GTF
+    output:
+        EX
+    conda:
+        "envs/hisat.yaml"
+    log:
+        "logs/extract_ex/Zm.log"
+    shell:
+        "(hisat2_extract_exons.py {input} > {output}) 2> {log}"
+    
+rule index:
+    input:
+        fa=FA,
+        ss=SS,
+        ex=EX
+    output:
+        expand(f"{INDEX_PREFIX}.{{i}}.ht2", i=range(1,9))
+    params:
+        prefix=INDEX_PREFIX
+    conda:
+        "envs/hisat.yaml"
+    threads:
+        16
+    log:
+        "logs/hisat_index/Zm.log"
+    shell:
+        "(hisat2-build -p {threads} --exon {input.ex} --ss {input.ss} {input.fa} {params.prefix}) 2> {log}"
+
+rule trimm:
+    input:
+        unpack(get_reads)
+    output:
+        paired_r1 = "results/trimmed_reads/{sample}_1_paired.fq.gz",
+        unpaired_r1 = "results/trimmed_reads/{sample}_1_unpaired.fq.gz",
+        paired_r2 = "results/trimmed_reads/{sample}_2_paired.fq.gz",
+        unpaired_r2 = "results/trimmed_reads/{sample}_2_unpaired.fq.gz"
+    conda:
+        "envs/trimmomatic.yaml"
+    log:
+        "logs/trimming/{sample}.log"
+    params:
+        adapters = "$CONDA_PREFIX/share/trimmomatic/adapters/TruSeq3-PE-2.fa"
+    shell:
+        "trimmomatic PE -threads {threads} -phred33 "
+        "{input.r1} {input.r2} "
+        "{output.paired_r1} {output.unpaired_r1} "
+        "{output.paired_r2} {output.unpaired_r2} "
+        "ILLUMINACLIP:{params.adapters}:2:30:10:8:True "
+        "LEADING:3 TRAILING:3 MAXINFO:30:0.8 MINLEN:40 "
+        "2> {log}"
+
+rule map:
+    input:
+        index = expand(f"{INDEX_PREFIX}.{{i}}.ht2", i=range(1,9)),
+        paired_r1 = "results/trimmed_reads/{sample}_1_paired.fq.gz",
+        paired_r2 = "results/trimmed_reads/{sample}_2_paired.fq.gz"
+    output:
+        "results/aligned_reads/{sample}_paired.bam"
+    params:
+        idx=INDEX_PREFIX
+    conda:
+        "envs/hisat.yaml"
+    threads:
+        16
+    log:
+        "logs/alignment/{sample}.log"
+    shell:
+        """
+        hisat2 -p {threads} -q --phred33 --rna-strandness RF \
+        --min-intronlen 20 --max-intronlen 60000 \
+        -x {params.idx} \
+        -1 {input.paired_r1} \
+        -2 {input.paired_r2} 2> {log} | \
+        samtools view --threads {threads} -b -h -o {output} -
+        """
+
+rule sort:
+    input:
+        "results/aligned_reads/{sample}_paired.bam"
+    output:
+        temp("results/aligned_reads/{sample}_paired_sorted.bam")
+    conda:
+        "envs/picard.yaml"
+    log:
+        "logs/sort/{sample}.log" 
+    shell:
+        """
+        (picard SortSam \
+	    -I {input} \
+	    -O {output} \
+	    --SORT_ORDER queryname) 2> {log}
+        """
+
+rule addReadGroups:
+    input:
+        "results/aligned_reads/{sample}_paired_sorted.bam"
+    output:
+        "results/aligned_reads/{sample}_paired_sorted_RG.bam"
+    conda:
+        "envs/picard.yaml"
+    shell:
+        """
+	    picard AddOrReplaceReadGroups \
+		-I {input} \
+		-O {output} \
+		-RGLB 1 -RGPL ILLUMINA \
+		-RGPU unknown -RGSM {wildcards.sample}
+        """
+
+rule deduplicate:
+    input:
+        "results/aligned_reads/{sample}_paired_sorted_RG.bam"
+    output:
+        "results/aligned_reads/{sample}_deduplicated.bam"
+    conda:
+        "envs/picard.yaml"
+    log:
+        "logs/deduplicate/{sample}.log" 
+    shell:
+        """
+        picard MarkDuplicates \
+        -I {input} \
+        -O {output} \
+        -M {log} \
+	    --REMOVE_DUPLICATES true 
+        """
+
+rule count:
+    input:
+        bam="results/aligned_reads/{sample}_deduplicated.bam",
+        gtf=GTF
+    output:
+        "results/readcounts/{sample}_counts.csv"
+    conda:
+        "envs/htseq.yaml"
+    log:
+        "logs/count/{sample}.log" 
+    shell:
+        """
+        (htseq-count -f bam -r name -n 5 -t exon -i gene_id -s reverse \
+        {input.bam} {input.gtf} \
+        --counts_output {output}) \
+        2> {log}
+        """
+
+# make QC report
+# -----------------------------------------------------
+rule fastqc:
+    input:
+        "example_data/samples/{sample}_{read}.fq.gz"
+    output:
+        html="qc/fastqc/{sample}_{read}_fastqc.html",
+        zip="qc/fastqc/{sample}_{read}_fastqc.zip", # the suffix _fastqc.zip is necessary for multiqc to find the file. If not using multiqc, you are free to choose an arbitrary filename
+    conda:
+        "envs/fastqc.yaml"
+    log:
+        "logs/fastqc/{sample}_{read}.log",
+    shell:
+        """
+        (fastqc -o qc/fastqc {input}) 2> {log}
+        """
+
+# run multiQC on tool output
+# -----------------------------------------------------
+rule multiqc_dir:
+    input:
+        expand("results/aligned_reads/{sample}_deduplicated.bam", sample=SAMPLES),
+        expand("example_data/samples/{sample}_{read}.fq.gz", sample=SAMPLES, read=READS)
+    output:
+        "qc/multiqc.html",
+        directory("qc/multiqc_data"),
+    params:
+        extra="--verbose",  # Optional: extra parameters for multiqc.
+    conda:
+        "envs/multiqc.yaml"
+    log:
+        "logs/multiqc.log",
+    shell:
+        """
+        (multiqc results/ qc/ logs/ --config config/multiqc_config.yaml \
+        {params.extra} --filename multiqc.html -o qc) 2> {log}
+        """
 
 onsuccess:
     print("\n--- Workflow finished! ---\n")
 
-
 onerror:
     print("\n--- An error occurred! ---\n")
-
-
-# target rules
-# -----------------------------------------------------
-rule all:
-    input:
-        "results/multiqc/multiqc_report.html",
-    default_target: True
