@@ -1,0 +1,5 @@
+sample_sheet: "config/samples.tsv"
+
+reference:
+  fa: "example_data/Genome/Zm-B73-REFERENCE-NAM-5.0.fa"
+  gff: "example_data/Genome/Zm-B73-REFERENCE-NAM-5.0_Zm00001eb.1.gff3"
