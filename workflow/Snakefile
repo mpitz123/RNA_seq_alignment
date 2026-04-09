@@ -103,8 +103,10 @@ rule trimm:
         "envs/trimmomatic.yaml"
     params:
         adapters="$CONDA_PREFIX/share/trimmomatic/adapters/TruSeq3-PE-2.fa",
+    threads: 4
     shell:
-        "trimmomatic PE -threads {threads} -phred33 "
+        "java -Xmx3G -jar $CONDA_PREFIX/share/trimmomatic/trimmomatic.jar "
+        "PE -threads {threads} -phred33 "
         "{input.r1} {input.r2} "
         "{output.paired_r1} {output.unpaired_r1} "
         "{output.paired_r2} {output.unpaired_r2} "
@@ -235,7 +237,7 @@ rule fastqc:
 # -----------------------------------------------------
 rule multiqc_dir:
     input:
-        expand("results/aligned_reads/{sample}_deduplicated.bam", sample=SAMPLES),
+        expand("results/readcounts/{sample}_counts.csv", sample=SAMPLES),
         expand("example_data/samples/{sample}_{read}.fq.gz", sample=SAMPLES, read=READS),
     output:
         "qc/multiqc.html",

@@ -1,24 +1,44 @@
-executor: slurm-jobstep
+executor: slurm
 latency-wait: 500
 
 jobs: 16
 
 default-resources:
-  - runtime=10
-  - mem_mb=2000
-  - slurm_partition=intelsr_short
-  - slurm_account=
+  runtime: 15m
+  mem_mb: 2000
+  slurm_partition: intelsr_short
+  slurm_account: ag_inres_hochholdinger
 
 set-resources:
   map:
-    runtime: 90
+    runtime: 90m
     threads: 16
-    mem_mb: 16000
+    mem_mb: 10000
     slurm_partition: intelsr_short
   index:
-    runtime: 90
+    runtime: 90m
     threads: 16
     mem_mb: 16000
     slurm_partition: intelsr_short
+  trimm:
+    runtime: 30m
+    threads: 4
+    mem_mb: 4000
+    slurm_partition: intelsr_short
+  sort:
+    runtime: 30m
+    threads: 1
+    mem_mb: 4000
+    slurm_partition: intelsr_short  
+  deduplicate:
+    runtime: 20m
+    threads: 1
+    mem_mb: 4000
+    slurm_partition: intelsr_short  
+  count:
+    runtime: 40m
+    threads: 1
+    mem_mb: 4000
+    slurm_partition: intelsr_short  
 
 printshellcmds: true

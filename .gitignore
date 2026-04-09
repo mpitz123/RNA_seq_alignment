@@ -14,3 +14,4 @@ qc/**
 example_data/Genome/**
 .test/results/**
 .test/qc/**
+**/DE*.fq.gz
