@@ -29,16 +29,16 @@ set-resources:
     runtime: 30m
     threads: 1
     mem_mb: 4000
-    slurm_partition: intelsr_short  
+    slurm_partition: intelsr_short
   deduplicate:
     runtime: 20m
     threads: 1
     mem_mb: 4000
-    slurm_partition: intelsr_short  
+    slurm_partition: intelsr_short
   count:
     runtime: 40m
     threads: 1
     mem_mb: 4000
-    slurm_partition: intelsr_short  
+    slurm_partition: intelsr_short
 
 printshellcmds: true
