@@ -101,9 +101,9 @@ rule trimm:
         "logs/trimming/{sample}.log",
     conda:
         "envs/trimmomatic.yaml"
+    threads: 4
     params:
         adapters="$CONDA_PREFIX/share/trimmomatic/adapters/TruSeq3-PE-2-GGGGG.fa",
-    threads: 4
     shell:
         "java -Xmx3G -jar $CONDA_PREFIX/share/trimmomatic/trimmomatic.jar "
         "PE -threads {threads} -phred33 "
@@ -132,11 +132,11 @@ rule map:
     shell:
         """
         hisat2 -p {threads} -q --phred33 --rna-strandness RF \
-        --min-intronlen 20 --max-intronlen 60000 \
-        -x {params.idx} \
-        -1 {input.paired_r1} \
-        -2 {input.paired_r2} 2> {log} | \
-        samtools view --threads {threads} -b -h -o {output} -
+            --min-intronlen 20 --max-intronlen 60000 \
+            -x {params.idx} \
+            -1 {input.paired_r1} \
+            -2 {input.paired_r2} 2>{log} \
+            | samtools view --threads {threads} -b -h -o {output} -
         """
 
 
@@ -152,9 +152,9 @@ rule sort:
     shell:
         """
         (picard SortSam \
-        -I {input} \
-        -O {output} \
-        --SORT_ORDER coordinate) 2> {log}
+            -I {input} \
+            -O {output} \
+            --SORT_ORDER coordinate) 2>{log}
         """
 
 
@@ -170,10 +170,10 @@ rule addReadGroups:
     shell:
         """
         (picard AddOrReplaceReadGroups \
-        -I {input} \
-        -O {output} \
-        -RGLB 1 -RGPL ILLUMINA \
-        -RGPU unknown -RGSM {wildcards.sample}) 2> {log}
+            -I {input} \
+            -O {output} \
+            -RGLB 1 -RGPL ILLUMINA \
+            -RGPU unknown -RGSM {wildcards.sample}) 2>{log}
         """
 
 
@@ -189,10 +189,10 @@ rule deduplicate:
     shell:
         """
         picard MarkDuplicates \
-        -I {input} \
-        -O {output} \
-        -M {log} \
-        --REMOVE_DUPLICATES true 
+            -I {input} \
+            -O {output} \
+            -M {log} \
+            --REMOVE_DUPLICATES true
         """
 
 
@@ -209,28 +209,29 @@ rule count:
     shell:
         """
         (htseq-count -f bam -r name -n 5 -t exon -i gene_id -s reverse \
-        {input.bam} {input.gtf} \
-        --counts_output {output}) \
-        2> {log}
+            {input.bam} {input.gtf} \
+            --counts_output {output}) \
+            2>{log}
         """
 
 
 # make QC report
 # -----------------------------------------------------
 
+
 rule fastqc:
     input:
-         "example_data/B73_samples/{sample}_{read}" + FASTQ_EXT,
+        "example_data/B73_samples/{sample}_{read}" + FASTQ_EXT,
     output:
         html="qc/fastqc/{sample}_{read}_fastqc.html",
-        zip="qc/fastqc/{sample}_{read}_fastqc.zip", # the suffix _fastqc.zip is necessary for multiqc to find the file. If not using multiqc, you are free to choose an arbitrary filename
+        zip="qc/fastqc/{sample}_{read}_fastqc.zip",  # the suffix _fastqc.zip is necessary for multiqc to find the file. If not using multiqc, you are free to choose an arbitrary filename
     log:
         "logs/fastqc/{sample}_{read}.log",
     conda:
         "envs/fastqc.yaml"
     shell:
         """
-        (fastqc -o qc/fastqc {input}) 2> {log}
+        (fastqc -o qc/fastqc {input}) 2>{log}
         """
 
 
@@ -252,7 +253,7 @@ rule multiqc_dir:
     shell:
         """
         (multiqc results/ qc/ logs/ --config config/multiqc_config.yaml \
-        {params.extra} --filename multiqc.html -o qc) 2> {log}
+            {params.extra} --filename multiqc.html -o qc) 2>{log}
         """
 
 
