@@ -102,7 +102,7 @@ rule trimm:
     conda:
         "envs/trimmomatic.yaml"
     params:
-        adapters="$CONDA_PREFIX/share/trimmomatic/adapters/TruSeq3-PE-2.fa",
+        adapters="$CONDA_PREFIX/share/trimmomatic/adapters/TruSeq3-PE-2-GGGGG.fa",
     threads: 4
     shell:
         "java -Xmx3G -jar $CONDA_PREFIX/share/trimmomatic/trimmomatic.jar "
@@ -154,7 +154,7 @@ rule sort:
         (picard SortSam \
         -I {input} \
         -O {output} \
-        --SORT_ORDER queryname) 2> {log}
+        --SORT_ORDER coordinate) 2> {log}
         """
 
 
@@ -217,12 +217,13 @@ rule count:
 
 # make QC report
 # -----------------------------------------------------
+
 rule fastqc:
     input:
-        "example_data/samples/{sample}_{read}.fq.gz",
+         "example_data/B73_samples/{sample}_{read}" + FASTQ_EXT,
     output:
         html="qc/fastqc/{sample}_{read}_fastqc.html",
-        zip="qc/fastqc/{sample}_{read}_fastqc.zip",  # the suffix _fastqc.zip is necessary for multiqc to find the file. If not using multiqc, you are free to choose an arbitrary filename
+        zip="qc/fastqc/{sample}_{read}_fastqc.zip", # the suffix _fastqc.zip is necessary for multiqc to find the file. If not using multiqc, you are free to choose an arbitrary filename
     log:
         "logs/fastqc/{sample}_{read}.log",
     conda:
@@ -238,7 +239,7 @@ rule fastqc:
 rule multiqc_dir:
     input:
         expand("results/readcounts/{sample}_counts.csv", sample=SAMPLES),
-        expand("example_data/samples/{sample}_{read}.fq.gz", sample=SAMPLES, read=READS),
+        get_all_reads,
     output:
         "qc/multiqc.html",
         directory("qc/multiqc_data"),
