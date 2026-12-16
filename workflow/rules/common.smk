@@ -1,6 +1,9 @@
 # import basic packages
 import pandas as pd
+import os
+import re
 from snakemake.utils import validate
+
 
 # read sample sheet
 samples = (
@@ -27,24 +30,23 @@ def get_all_reads(wildcards):
 
 
 # get reference files and location from config file.
-import os
 
 FA = config["reference"]["fa"]
 GFF = config["reference"]["gff"]
 REF_DIR = os.path.dirname(FA)
 
 # derived file paths
-GTF = os.path.join(REF_DIR, os.path.splitext(os.path.basename(FA))[0] + ".gtf")
-SS = os.path.join(REF_DIR, os.path.splitext(os.path.basename(FA))[0] + ".ss")
-EX = os.path.join(REF_DIR, os.path.splitext(os.path.basename(FA))[0] + ".exon")
+FA_BASENAME = os.path.splitext(os.path.basename(FA))[0]
+
+GTF = os.path.join(REF_DIR, f"{FA_BASENAME}.gtf")
+SS = os.path.join(REF_DIR, f"{FA_BASENAME}.ss")
+EX = os.path.join(REF_DIR, f"{FA_BASENAME}.exon")
+
 INDEX_PREFIX = os.path.join(
-    REF_DIR, "Hisat_index", os.path.splitext(os.path.basename(FA))[0] + "_index"
+    REF_DIR, "Hisat_index", f"{FA_BASENAME}_index"
 )
 
 SAMPLES = samples.index.tolist()
-
-import os
-import re
 
 READS = sorted(
     {
